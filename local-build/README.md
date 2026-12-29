@@ -6,6 +6,10 @@ ones the GitHub "Browser Build" uses) without GitHub Actions:
 
 - **What gets built:** LoopKit/LoopWorkspace, straight from LoopKit, so new LoopKit
   releases are picked up without syncing anything.
+- **One copy, updated in place:** the code is cloned once into `~/loop-build`. Each
+  run fetches only what changed (and the changed submodules), resets anything the
+  last build touched, and reuses the installed gems, so a run with nothing new
+  finishes in seconds instead of downloading everything into a new folder.
 - **Your changes:** this fork holds the script and `patches/`. The Mac keeps a clone
   of it at `~/loop-build-src` and pulls it before each build, so a patch you push
   here is built on the next scheduled run. Nothing on the fork's `main` is built.
@@ -20,7 +24,6 @@ ones the GitHub "Browser Build" uses) without GitHub Actions:
 | `loop-build.conf.example` | Settings template for `~/.config/loop-build/config`. |
 | `com.loopbuild.auto.plist` | Runs `loop-build.sh auto` every Sunday at 3:17 AM. |
 | `patches/` | Changes applied to LoopKit's code before each build. |
-| `com.github.actions-runner.loop.plist` | Only for the self-hosted runner option at the end. |
 
 ## Quick start
 
@@ -352,20 +355,3 @@ There are no patches at the moment, so every app is built from its upstream code
 as it is. (The simulator-pump heartbeat patch for Dexcom Share used to live here;
 `git show 33d4550:local-build/patches/LoopKit/mock-pump-heartbeat.patch` brings it
 back if you need it again.)
-
-## Option B: GitHub Actions on a self-hosted runner
-
-The workflows in this fork still run on GitHub's machines by default. To run the Mac
-jobs on your own Mac:
-
-1. Register a self-hosted runner for this repository with a custom label, for example
-   `loop-mac-mini`, and start it at boot with `com.github.actions-runner.loop.plist`.
-2. Set the repository variable `MAC_RUNNER` to that label.
-3. Optionally set `SELF_HOSTED_XCODE` if Xcode isn't at the path LoopKit's workflow uses.
-
-On a self-hosted runner the workflows skip their `sudo` steps (Xcode is selected with
-`DEVELOPER_DIR` instead) and delete fastlane's temporary keychain after each job.
-A self-hosted runner runs whatever the workflows in this repository say, with your
-signing secrets, so only use it if you control who can change this repository. The
-Mac isn't wiped between jobs, and the weekly upstream sync builds LoopKit's new code
-without anyone reviewing it first.
