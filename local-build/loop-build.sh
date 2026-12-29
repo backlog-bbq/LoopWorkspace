@@ -372,7 +372,9 @@ select_xcode() {
   [ -d "$app/Contents/Developer" ] || die "Xcode not found at $app. Install that version at that path (for example with 'xcodes'), or set XCODE_APP in the config."
   export DEVELOPER_DIR="$app/Contents/Developer"
   log "Using $(xcodebuild -version | tr '\n' ' ')"
-  xcodebuild -showsdks 2>/dev/null | grep -q iphoneos \
+  local sdks
+  sdks="$(xcodebuild -showsdks 2>/dev/null || true)"
+  grep -q iphoneos <<<"$sdks" \
     || die "The iOS platform isn't installed for this Xcode. Run: DEVELOPER_DIR=\"$DEVELOPER_DIR\" xcodebuild -downloadPlatform iOS"
 }
 
@@ -699,9 +701,9 @@ cmd_check() {
     if "$xb" -checkFirstLaunchStatus >/dev/null 2>&1; then ok "first-launch setup done"
     else todo "Finish Xcode's first-launch setup: sudo \"$xb\" -runFirstLaunch"; fi
     sdks="$("$xb" -showsdks 2>/dev/null || true)"
-    if printf '%s' "$sdks" | grep -q iphoneos; then ok "iOS platform installed"
+    if grep -q iphoneos <<<"$sdks"; then ok "iOS platform installed"
     else todo "Install the iOS platform: \"$xb\" -downloadPlatform iOS"; fi
-    if printf '%s' "$sdks" | grep -q watchos; then ok "watchOS platform installed"
+    if grep -q watchos <<<"$sdks"; then ok "watchOS platform installed"
     else todo "Install the watchOS platform (Loop has a Watch app): \"$xb\" -downloadPlatform watchOS"; fi
   fi
 

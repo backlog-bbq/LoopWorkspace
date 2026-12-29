@@ -94,7 +94,9 @@ yesno() {
     case "${ans:-$2}" in [Yy]*) return 0 ;; [Nn]*) return 1 ;; esac
   done
 }
-can_admin() { id -Gn 2>/dev/null | tr ' ' '\n' | grep -qx admin; }
+# (grep reads a here-string, not a pipe: with pipefail, grep -q quitting early can fail the pipe.)
+in_admin_group() { grep -qx admin <<<"$(id -Gn "$@" 2>/dev/null | tr ' ' '\n')"; }
+can_admin() { in_admin_group; }
 admin_hint() {
   printf 'This needs your administrator account. From it, run (in your clone of the fork):\n    ~/loop-build-src/local-build/install.sh --admin %s\nthen run this again as %s.' "$(whoami)" "$(whoami)"
 }
@@ -274,7 +276,7 @@ xcode_step() {
   sdks="$("$XB" -showsdks 2>/dev/null || true)"
   for plat in iOS watchOS; do
     case "$plat" in iOS) sdk=iphoneos ;; *) sdk=watchos ;; esac   # names in -showsdks output
-    if printf '%s' "$sdks" | grep -q -- "-sdk $sdk"; then
+    if grep -q -- "-sdk $sdk" <<<"$sdks"; then
       ok "$plat platform installed"
     else
       info "Downloading the $plat platform (several GB; this takes a while)..."
@@ -329,7 +331,7 @@ admin_mode() {
   id "$u" >/dev/null 2>&1 || die "There's no account named '$u'. Create a Standard account in System Settings >
 Users & Groups (or: sudo sysadminctl -addUser $u -fullName 'Loop Builder' -password '<password>'),
 then run this again."
-  if id -Gn "$u" | tr ' ' '\n' | grep -qx admin; then
+  if in_admin_group "$u"; then
     warn "$u is an administrator. A Standard account is safer for builds."
   fi
   uhome="$(dscl . -read "/Users/$u" NFSHomeDirectory 2>/dev/null | awk '{print $2}' || true)"
