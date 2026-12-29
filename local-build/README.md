@@ -348,20 +348,10 @@ previous build changed. To add, change or remove a patch, commit it to
 because the patches changed, rebuilds. A patch that no longer applies to a new
 LoopKit release stops the build with the `git apply` error in the log.
 
-- `patches/LoopKit/mock-pump-heartbeat.patch` gives Loop's simulator pump
-  (MockPumpManager) a 1-minute simulated BLE heartbeat, so a cloud CGM such as
-  Dexcom Share or Nightscout keeps updating when paired with the simulator pump.
-  Without it Loop fetches from Share once at launch and then stops, because Loop
-  has no timer of its own and relies on the pump to wake it. The timer only runs
-  while Loop is in the foreground: iOS suspends background apps, and a timer
-  can't wake them the way real Bluetooth traffic does. It's for testing, not
-  overnight use. Readings still arrive a minute or two after each 5-minute mark,
-  because Share uploads late and Loop skips fetching while the newest reading is
-  under 4.5 minutes old. When it works, the device log shows
-  "Simulated BLE heartbeat" entries every minute.
-
-  To try it in Xcode without the script, from a LoopWorkspace checkout:
-  `git apply --directory=LoopKit local-build/patches/LoopKit/mock-pump-heartbeat.patch`
+There are no patches at the moment, so every app is built from its upstream code
+as it is. (The simulator-pump heartbeat patch for Dexcom Share used to live here;
+`git show 33d4550:local-build/patches/LoopKit/mock-pump-heartbeat.patch` brings it
+back if you need it again.)
 
 ## Option B: GitHub Actions on a self-hosted runner
 
